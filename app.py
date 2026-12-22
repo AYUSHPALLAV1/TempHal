@@ -19,9 +19,17 @@ if not os.path.exists('config.yaml'):
 cfg = yaml.safe_load(open('config.yaml'))
 
 # 2. Initialize Clients
-gemini = get_gemini_model(cfg['llm']['model'], mock=cfg['llm'].get('mock', False))
+mock_mode = cfg['llm'].get('mock', False)
+model_name = os.getenv('GEMINI_MODEL') or cfg['llm']['model']
+gemini = get_gemini_model(model_name, mock=mock_mode) if mock_mode or os.getenv('GEMINI_API_KEY') else None
+missing = []
+if gemini is None:
+    missing.append("Set GEMINI_API_KEY in your environment and restart.")
+if not os.path.isfile("outputs/classifier/config.json"):
+    missing.append("Collect claims and run python train_classifier.py.")
+setup_message = " ".join(missing)
 limiter = RateLimiter(cfg['llm']['calls_per_minute'])
-db = DB(cfg['db']['path'])
+db = None if missing else DB(cfg['db']['path'])
 
 def call(prompt, temp=0.0):
     """Wrapper for safe_gemini_call."""
@@ -33,6 +41,10 @@ def run_pipeline(query: str):
     Main entry point for the TempHal pipeline.
     """
     try:
+        if setup_message:
+            return "Setup required", [], [], setup_message
+        if not query or not query.strip():
+            return "Enter a question", [], [], ""
         # 3.1 Cache Check
         cached = db.cache_get(query)
         if cached:
@@ -143,6 +155,10 @@ with gr.Blocks(title='TempHal — Temporal Hallucination Attribution') as demo:
     gr.Markdown('Enter any factual question. The system identifies which claims are time-sensitive, '
                 'probes the model uncertainty, and grounds only the high-risk claims via free Wikipedia retrieval.')
     
+    if setup_message:
+        gr.Markdown("**Setup required**  " + setup_message)
+    if mock_mode:
+        gr.Markdown("**Mock provider enabled. Responses are test fixtures.**")
     with gr.Row():
         query_box = gr.Textbox(label='Your query', lines=2)
         btn = gr.Button('Analyze', variant='primary')
@@ -171,5 +187,5 @@ with gr.Blocks(title='TempHal — Temporal Hallucination Attribution') as demo:
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 7860))
-    demo.launch(server_name="0.0.0.0", server_port=port, share=False)
+    demo.launch(server_name=os.getenv("GRADIO_SERVER_NAME", "0.0.0.0" if os.getenv("SPACE_ID") or os.getenv("PORT") else "127.0.0.1"), server_port=port, share=False)
 
