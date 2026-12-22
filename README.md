@@ -56,3 +56,30 @@ Query → Gemini → Claims (spaCy) → Classifier (DistilBERT)
                                          ↓
                               Highlighted output + scores
 ```
+
+## Reproduce the split audit
+
+Run `python -m unittest test_split_claims` and `python split_claims.py temphal.db clean.db` against a local claims database. The destination must be new. The output contains claims only. Keep the original and retrain with the corrected split before evaluating.
+
+In one local snapshot, 56 normalized claims appeared in multiple partitions, including 24 shared by training and test. After removing duplicates and conflicting labels and applying class caps, 1,599 of 1,711 rows remained with zero normalized overlaps. Case folding and whitespace normalization cannot detect paraphrases. The snapshot is local and counts may change on fresh collection.
+
+Stable, volatile and uncertain describe temporal behavior. They do not certify factual accuracy. Evaluate on dated references, report per-class recall, calibration and cold and warm p50/p95 latency. The partition audit alone says nothing about answer quality.
+
+## Local setup on Windows
+
+Use a fresh clone, Python 3.11 and PowerShell. The classifier, database and Gemini credentials are not bundled.
+
+```powershell
+git clone https://github.com/AYUSHPALLAV1/TempHal.git
+cd TempHal
+py -3.11 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m unittest test_split_claims
+.\.venv\Scripts\python -m spacy download en_core_web_sm
+.\.venv\Scripts\python phase1_data_collection.py
+.\.venv\Scripts\python train_classifier.py
+```
+
+Collection needs internet access to Wikidata and external datasets. It refuses to overwrite temphal.db. If an earlier run exists, keep it in a separate folder before rebuilding. Training downloads DistilBERT and creates outputs/classifier. Allow extra time on CPU.
+
+Set GEMINI_API_KEY in your local environment only. Check the provider model in config.yaml against the models available to your account. Then run `.\.venv\Scripts\python app.py` and open http://127.0.0.1:7860. Use a trusted network because the server can listen on all interfaces. A fresh launch may download additional NLP models. The split tests do not require a key or a GPU.
