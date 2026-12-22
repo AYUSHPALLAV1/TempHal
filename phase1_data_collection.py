@@ -132,40 +132,8 @@ def load_external_data():
 
 def finalize_and_store(all_claims):
     """Splits and stores the claims in the SQLite database."""
-    df = pd.DataFrame(all_claims)
-    
-    # Ensure we have enough data for the targets
-    # Target distribution: 40% stable, 40% volatile, 20% uncertain
-    # Total ~2000
-    
-    volatile_df = df[df['temporal_type'] == 'volatile'].sample(min(800, len(df[df['temporal_type'] == 'volatile'])))
-    stable_df = df[df['temporal_type'] == 'stable'].sample(min(800, len(df[df['temporal_type'] == 'stable'])))
-    uncertain_df = df[df['temporal_type'] == 'uncertain'].sample(min(400, len(df[df['temporal_type'] == 'uncertain'])))
-    
-    final_df = pd.concat([volatile_df, stable_df, uncertain_df])
-    
-    print(f"Final dataset size: {len(final_df)}")
-    print(final_df['temporal_type'].value_counts())
-    
-    # Stratified split
-    train_df, test_val_df = train_test_split(
-        final_df, test_size=0.4, stratify=final_df['temporal_type'], random_state=42
-    )
-    val_df, test_df = train_test_split(
-        test_val_df, test_size=0.5, stratify=test_val_df['temporal_type'], random_state=42
-    )
-    
-    train_df['split'] = 'train'
-    val_df['split'] = 'validation'
-    test_df['split'] = 'test'
-    
-    final_with_splits = pd.concat([train_df, val_df, test_df])
-    
-    # Store in SQLite
-    conn = sqlite3.connect(DB_NAME)
-    final_with_splits.to_sql('claims', conn, if_exists='append', index=False)
-    conn.close()
-    print("Claims stored in SQLite successfully.")
+    from split_claims import write_claims
+    print("Claims written:", write_claims(all_claims, DB_NAME))
 
 def main():
     # 1. WikiData Volatile
