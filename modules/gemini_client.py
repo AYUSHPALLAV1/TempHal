@@ -70,17 +70,12 @@ def safe_gemini_call(model, prompt: str, temp: float, retries: int = 3) -> str:
             response = model.generate_content(prompt, temperature=temp)
             return response.text.strip()
         except gerrors.ClientError as e:
-            # 429 Resource Exhausted
-            if '429' in str(e) or 'quota' in str(e).lower() or 'exhausted' in str(e).lower():
-                wait = 60 * (attempt + 1)
-                print(f'Rate limit hit, sleeping {wait}s (attempt {attempt+1}/{retries})...')
-                time.sleep(wait)
-            else:
-                print(f'Gemini ClientError attempt {attempt+1}: {e}')
-                time.sleep(5)
-        except Exception as e:
-            print(f'Gemini error attempt {attempt+1}: {e}')
-            time.sleep(5)
+            # Interactive callers must not wait minutes on quota or invalid credentials.
+            print("Provider rejected the request. Check quota, credentials and model access.")
+            return ''
+        except Exception:
+            if attempt + 1 < retries:
+                time.sleep(2 ** attempt)
     return ''
 
 
