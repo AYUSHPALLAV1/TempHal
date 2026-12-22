@@ -1,0 +1,20 @@
+name: Offline checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+          python -m unittest test_split_claims
+          GRADIO_ANALYTICS_ENABLED=False python -c "from unittest.mock import patch; from modules.gemini_client import MockGeminiModel; hook=patch('modules.gemini_client.get_gemini_model',return_value=MockGeminiModel()); hook.start(); import app; assert app.demo is not None"
