@@ -65,6 +65,10 @@ In one local snapshot, 56 normalized claims appeared in multiple partitions, inc
 
 Stable, volatile and uncertain describe temporal behavior. They do not certify factual accuracy. Evaluate on dated references, report per-class recall, calibration and cold and warm p50/p95 latency. The partition audit alone says nothing about answer quality.
 
+## Startup checklist
+
+After installing dependencies you can open the interface with `python app.py` even before training. The setup screen explains what is missing and will not send questions or create an empty training database. Use GEMINI_MODEL to select a model available to your account. Quota errors now stop promptly. Successful requests can still take time because uncertainty probing makes multiple calls.
+
 ## Local setup on Windows
 
 Use a fresh clone, Python 3.11 and PowerShell. The classifier, database and Gemini credentials are not bundled.
@@ -82,4 +86,4 @@ py -3.11 -m venv .venv
 
 Collection needs internet access to Wikidata and external datasets. It refuses to overwrite temphal.db. If an earlier run exists, keep it in a separate folder before rebuilding. Training downloads DistilBERT and creates outputs/classifier. Allow extra time on CPU.
 
-Set GEMINI_API_KEY in your local environment only. Check the provider model in config.yaml against the models available to your account. Then run `.\.venv\Scripts\python app.py` and open http://127.0.0.1:7860. Use a trusted network because the server can listen on all interfaces. A fresh launch may download additional NLP models. The split tests do not require a key or a GPU.
+Set GEMINI_API_KEY in your local environment only. Check the provider model in config.yaml against the models available to your account. Then run `.\.venv\Scripts\python app.py` and open http://127.0.0.1:7860. Local runs default to loopback. Set GRADIO_SERVER_NAME explicitly for a remote deployment. A fresh launch may download additional NLP models. The split tests do not require a key or a GPU.
