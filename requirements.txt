@@ -1,5 +1,5 @@
 google-genai>=2.10.0
-transformers>=4.35.0
+transformers>=4.46,<5
 datasets>=2.14.0
 sentence-transformers>=2.3.0
 bert-score>=0.3.13
@@ -19,3 +19,5 @@ pyyaml>=6.0
 python-dotenv>=1.0.0
 sentencepiece
 tiktoken
+gradio>=5.9,<6
+accelerate>=0.34,<2
