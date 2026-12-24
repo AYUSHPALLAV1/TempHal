@@ -16,5 +16,6 @@ jobs:
       - run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
+          python publish_space.py
           python -m unittest test_split_claims
           GRADIO_ANALYTICS_ENABLED=False python -c "import app; from pathlib import Path; assert app.demo is not None; assert app.run_pipeline('test')[0]=='Setup required'; assert not Path('temphal.db').exists()"
