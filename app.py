@@ -2,7 +2,7 @@ import gradio as gr
 import yaml
 import os
 import json
-import traceback
+from classifier_setup import prepare_classifier
 from dotenv import load_dotenv
 from modules.db import DB
 from nlp_utils import extract_claims # Reusing nlp_utils for claim extraction
@@ -25,8 +25,8 @@ gemini = get_gemini_model(model_name, mock=mock_mode) if mock_mode or os.getenv(
 missing = []
 if gemini is None:
     missing.append("Set GEMINI_API_KEY in your environment and restart.")
-if not os.path.isfile("outputs/classifier/config.json"):
-    missing.append("Collect claims and run python train_classifier.py.")
+if not prepare_classifier():
+    missing.append("Train a local classifier or configure TEMPHAL_CLASSIFIER_REPO and its read access.")
 setup_message = " ".join(missing)
 limiter = RateLimiter(cfg['llm']['calls_per_minute'])
 db = None if missing else DB(cfg['db']['path'])
@@ -54,7 +54,7 @@ def run_pipeline(query: str):
                     cached['grounded'])
 
         # 3.2 Raw Generation
-        print(f"Generating raw response for query: {query}")
+        print("Generating response")
         limiter.wait()
         raw = call(query, temp=cfg['llm']['temperature_generation'])
         if not raw:
@@ -137,10 +137,8 @@ def run_pipeline(query: str):
         return raw, highlights, scores, grounded_text
         
     except Exception as e:
-        error_msg = f"Error in pipeline: {str(e)}"
-        print(error_msg)
-        traceback.print_exc()
-        return error_msg, [], [], "Traceback printed to console."
+        print("Pipeline error:", type(e).__name__)
+        return "Analysis unavailable", [], [], "Check model files, network access and provider configuration."
 
 # 4. Gradio Interface
 EXAMPLES = [
