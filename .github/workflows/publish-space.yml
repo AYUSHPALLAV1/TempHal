@@ -1,0 +1,29 @@
+name: Publish TempHal Space
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_space:
+        description: Type ayushpallav1/TempHal to publish the current main branch
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_space == 'ayushpallav1/TempHal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: space-deploy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'huggingface_hub>=0.34,<2'
+      - run: python -m unittest test_split_claims && python -m compileall -q app.py modules classifier_setup.py
+      - name: Upload reviewed runtime files only
+        env:
+          HF_SPACE_WRITE: ${{ secrets.HF_SPACE_WRITE }}
+        run: python publish_space.py --publish
