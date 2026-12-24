@@ -12,9 +12,7 @@ pinned: false
 
 # TempHal — Temporal Hallucination Attribution
 
-[![Live Demo](https://img.shields.io/badge/🤗%20HuggingFace-Live%20Demo-orange)](https://huggingface.co/spaces/ayushpallav1/TempHal)
-
-> 🚀 **Live Demo:** [https://huggingface.co/spaces/ayushpallav1/TempHal](https://huggingface.co/spaces/ayushpallav1/TempHal)
+[Space deployment target](https://huggingface.co/spaces/ayushpallav1/TempHal)
 
 A system that detects and grounds **temporal hallucinations** in LLM responses.
 
@@ -87,3 +85,13 @@ py -3.11 -m venv .venv
 Collection needs internet access to Wikidata and external datasets. It refuses to overwrite temphal.db. If an earlier run exists, keep it in a separate folder before rebuilding. Training downloads DistilBERT and creates outputs/classifier. Allow extra time on CPU.
 
 Set GEMINI_API_KEY in your local environment only. Check the provider model in config.yaml against the models available to your account. Then run `.\.venv\Scripts\python app.py` and open http://127.0.0.1:7860. Local runs default to loopback. Set GRADIO_SERVER_NAME explicitly for a remote deployment. A fresh launch may download additional NLP models. The split tests do not require a key or a GPU.
+
+## Publish a reviewed build
+
+1. Run `python publish_space.py` to check the runtime manifest without uploading. The manifest omits local data, model weights and environment files.
+2. Use an existing Gradio Space at `ayushpallav1/TempHal`. Prefer private access until cost controls and live behavior have been checked. The workflow does not create Spaces or modify visibility.
+3. In the Space settings, set GEMINI_API_KEY as a secret. Set GEMINI_MODEL to a model enabled for your account. To fetch a trained classifier, set TEMPHAL_CLASSIFIER_REPO to the model repository ID and optionally TEMPHAL_CLASSIFIER_REVISION to a reviewed commit. For private weights, configure HF_TOKEN as a fine-grained read-only secret restricted to the model. The repository needs a safetensors checkpoint, configuration with the three temporal labels and tokenizer files.
+4. In GitHub settings, create the environment `space-deploy`, restrict deployment to main and add HF_SPACE_WRITE as an environment secret. Use a separate token limited to writing this Space. Do not store the Gemini key or classifier token in GitHub for this workflow.
+5. From Actions, choose Publish TempHal Space on main and confirm the destination. A release updates only the listed files in the existing Space. It does not remove old files or install secrets. Verify the Space build before sharing it. A setup message indicates missing prerequisites, not completed inference.
+
+A query can trigger several provider calls and external searches. Use only public test questions and set provider quotas before inviting others.
